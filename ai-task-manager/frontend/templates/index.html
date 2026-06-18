@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskAI — Smart Task Manager</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ─── Auth Page ──────────────────────────────────── -->
+<div id="auth-page" class="auth-page" style="display:none">
+  <div class="auth-box">
+    <div class="auth-logo">Task<span>AI</span></div>
+    <p class="auth-subtitle">Your AI-powered productivity dashboard</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchTab('register')">Register</button>
+    </div>
+
+    <!-- Login -->
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input id="login-username" class="form-input" type="text" placeholder="your_username" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input id="login-password" class="form-input" type="password" placeholder="••••••••" required />
+      </div>
+      <button id="login-btn" class="btn btn-primary" type="submit">Sign In</button>
+    </form>
+
+    <!-- Register -->
+    <form id="register-form" style="display:none" onsubmit="handleRegister(event)">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input id="reg-fullname" class="form-input" type="text" placeholder="John Doe" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input id="reg-username" class="form-input" type="text" placeholder="john_doe" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input id="reg-email" class="form-input" type="email" placeholder="john@example.com" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input id="reg-password" class="form-input" type="password" placeholder="Min 8 characters" required minlength="6" />
+      </div>
+      <button id="register-btn" class="btn btn-primary" type="submit">Create Account</button>
+    </form>
+  </div>
+</div>
+
+<!-- ─── App Layout ──────────────────────────────────── -->
+<div id="app-layout" class="app-layout" style="display:none">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Task<span>AI</span></div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active">
+        <span class="nav-icon">📋</span> All Tasks
+      </button>
+      <button class="nav-item" onclick="openTaskModal()">
+        <span class="nav-icon">➕</span> New Task
+      </button>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="user-avatar" id="user-avatar">U</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">User</div>
+        <div class="user-email" id="user-email">user@example.com</div>
+      </div>
+      <button class="btn-logout" onclick="logout()" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <div class="page-title">My Tasks</div>
+        <div class="page-subtitle">Manage and track your work with AI assistance</div>
+      </div>
+      <button class="btn btn-primary" onclick="openTaskModal()" style="width:auto">
+        + New Task
+      </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Tasks</div>
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-sub">All tasks</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed</div>
+        <div class="stat-value" id="stat-done" style="color:var(--green)">0</div>
+        <div class="stat-sub">Tasks done</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">In Progress</div>
+        <div class="stat-value" id="stat-progress" style="color:var(--accent2)">0</div>
+        <div class="stat-sub">Active now</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">High Priority</div>
+        <div class="stat-value" id="stat-high" style="color:var(--red)">0</div>
+        <div class="stat-sub">Need attention</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      <input class="search-input" type="text" placeholder="🔍 Search tasks..." oninput="handleSearch(event)" />
+      <button class="filter-btn filter-status-btn active" onclick="setFilterStatus('all')">All</button>
+      <button class="filter-btn filter-status-btn" onclick="setFilterStatus('todo')">To Do</button>
+      <button class="filter-btn filter-status-btn" onclick="setFilterStatus('in_progress')">In Progress</button>
+      <button class="filter-btn filter-status-btn" onclick="setFilterStatus('done')">Done</button>
+      <button class="filter-btn filter-priority-btn" style="margin-left:auto" onclick="setFilterPriority('all')">All Priority</button>
+      <button class="filter-btn filter-priority-btn" onclick="setFilterPriority('high')">🔴 High</button>
+      <button class="filter-btn filter-priority-btn" onclick="setFilterPriority('medium')">🟡 Medium</button>
+      <button class="filter-btn filter-priority-btn" onclick="setFilterPriority('low')">🟢 Low</button>
+    </div>
+
+    <!-- Tasks Grid -->
+    <div class="tasks-grid" id="tasks-grid">
+      <div class="empty-state">
+        <div class="empty-icon">⏳</div>
+        <div class="empty-title">Loading tasks...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ─── Task Modal ──────────────────────────────────── -->
+<div id="task-modal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">New Task</div>
+      <button class="modal-close" onclick="closeTaskModal()">×</button>
+    </div>
+
+    <form id="task-form" onsubmit="handleTaskSubmit(event)">
+      <div class="form-group">
+        <label class="form-label">Task Title *</label>
+        <input id="task-title-input" class="form-input" type="text"
+               placeholder="What needs to be done?" required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea id="task-desc-input" class="form-textarea"
+                  placeholder="Describe the task in detail..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select id="task-priority" class="form-select">
+            <option value="low">🟢 Low</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="high">🔴 High</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select id="task-status" class="form-select">
+            <option value="todo" selected>📋 To Do</option>
+            <option value="in_progress">⚡ In Progress</option>
+            <option value="done">✅ Done</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input id="task-due" class="form-input" type="datetime-local" />
+      </div>
+
+      <!-- AI Button -->
+      <button type="button" id="ai-btn" class="btn btn-secondary" onclick="getAISuggestions()"
+              style="width:100%; margin-bottom:0">
+        🤖 AI Suggest — Generate Subtasks
+      </button>
+
+      <!-- AI Panel -->
+      <div id="ai-suggestions-panel" class="ai-panel" style="display:none">
+        <div class="ai-panel-header">🤖 AI-Generated Subtasks</div>
+        <div id="ai-subtasks-list"></div>
+        <button type="button" class="btn btn-sm btn-secondary" onclick="saveAISubtasks()"
+                style="margin-top:12px">
+          💾 Save Subtasks to Task
+        </button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeTaskModal()">Cancel</button>
+        <button type="submit" id="save-task-btn" class="btn btn-primary" style="width:auto">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ─── Toast Container ──────────────────────────────────── -->
+<div id="toast-container" class="toast-container"></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
